@@ -60,14 +60,47 @@ public class Main {
 
   static void PlanetPrint(Planet thisPlanet,Planet psentinel){
     if(thisPlanet != psentinel){
-      //endodiatetagmenh diataksh: planet's LC,planet,planet's RC
+      //endodiatetagmenh diataksh:thisPlanet's LC,thisPlanet,thisPlanet's RC
       PlanetPrint(thisPlanet.lc,psentinel);
       System.out.println("  " + thisPlanet.pid + " : " + thisPlanet.distance);
       PlanetPrint(thisPlanet.rc,psentinel);
     }
   }
 
-  static void OrphanPrint(){
+  static Planet PlanetFind(Planet thisPlanet,Planet psentinel,int pid){
+    if(thisPlanet != psentinel){
+      if(thisPlanet.pid == pid){ //an o thisPlanet einai o planhths poy psaxnoyme
+        return thisPlanet;
+      }else{ //an o thisPlanet den einai o planhths poy psaxnoyme:
+        Planet foundPlanet;
+        foundPlanet = PlanetFind(thisPlanet.lc,psentinel,pid); //psaxnoyme toys planhtes sta left toy thisPlanet
+        if(foundPlanet != null){
+          return foundPlanet;
+        }else{
+          foundPlanet = PlanetFind(thisPlanet.rc, psentinel, pid); //psaxnoyme toys planhtes sta right toy thisPlanet
+          return foundPlanet;
+        }
+      }
+    }else{
+      return null;
+    }
+  }
+
+  static boolean isFirstOrphan;
+  static void OrphanPrint(Planet thisPlanet){
+    if(thisPlanet != null){
+      //endodiatetagmenh diataksh:thisPlanet's LC,thisPlanet,thisPlanet's RC
+      OrphanPrint(thisPlanet.lc);
+      if(!isFirstOrphan){
+        System.out.print(", "); 
+      }
+      System.out.print(thisPlanet.pid);
+      isFirstOrphan = false;
+      OrphanPrint(thisPlanet.rc);
+    }
+  }
+  
+  static Planet OrphanFind(){
   }
 
   static int currentGalaxy;
@@ -228,7 +261,88 @@ public class Main {
 
   static void EventStarDeath(int sid, int distance) {
     DebugPrint("D %d %d\n", sid, distance);
-    // TODO: Student Implementation
+
+    //entopismos tou solar system kai tou galaxia toy:
+    Solar thisSolar = null; //solar system pou tha diagrafei
+    Galaxy thisGalaxy = null; //galaxias toy solar system pou tha diagrafei
+    Solar previousSolar = null; //to prohgoymeno solar system apo ayto poy tha diagrafei
+    for(int i=0;i<currentGalaxy;i++){
+      Solar currentSolar = Galaxies[i].solars;
+      previousSolar = null;
+      while(currentSolar != null && currentSolar != Galaxies[i].ssentinel){
+        if(currentSolar.sid == sid){
+          thisSolar = currentSolar;
+          thisGalaxy = Galaxies[i];
+          break;
+        }
+        currentSolar = currentSolar.next;
+      }
+      if(thisSolar != null)break;
+    }
+
+    if(thisSolar != null && thisGalaxy != null){
+
+      //metadiatetagmenh diasxish:thisPlanet's LC,thisPlanet's RC,thisPlanet
+      Planet currentPlanet = thisSolar.planets;
+      while(currentPlanet != thisSolar.psentinel){
+        if(currentPlanet.lc != thisSolar.psentinel){ //otan to LC toy currentPlanet den einai fyllo synexizoyme
+          currentPlanet = currentPlanet.lc;
+        }else if(currentPlanet.rc != thisSolar.psentinel){ //otan to RC toy currentPlanet den einai fyllo synexizoyme
+          currentPlanet = currentPlanet.rc;
+        }else{ //otan to currentPlanet einai fyllo toy dentroy:
+          Planet parentOfDeletedPlanet = currentPlanet.parent; //kratame ton gonio
+          if(parentOfDeletedPlanet != null && parentOfDeletedPlanet != thisSolar.psentinel){
+            if(parentOfDeletedPlanet.lc == currentPlanet){ //kovoyme to LC apo ton gonio
+              parentOfDeletedPlanet.lc = thisSolar.psentinel; 
+            }else if(parentOfDeletedPlanet.rc == currentPlanet){ //kovoyme to RC apo ton gonio
+              parentOfDeletedPlanet.rc = thisSolar.psentinel; 
+            }
+          }
+          //oi planhtes eite diagrafontai eite metaferontai se dentro orfanwn planhtwn 
+          //ara ta lc,rc k parent den xreiazontai pleon
+          currentPlanet.lc = null; 
+          currentPlanet.rc = null; 
+          currentPlanet.parent = null;
+
+          if(currentPlanet.distance>=distance){ //metafora twn planhtwn (toy dentroy planhtwn) poy exoyn megalitero distance sto dentro orfanwn planhtwn:
+            currentPlanet.distance = 0;
+            if(thisGalaxy.orphans == null){ //an to dentro twn orfanwn planhtwn toy galaxia einai adeio:
+              thisGalaxy.orphans = currentPlanet;
+            }else{  //an to dentro twn orfanwn planhtwn toy galaxia den einai adeio:
+              Planet newOrphanPlanet = thisGalaxy.orphans;
+              boolean Left = true; //gia vazoyme ton neo orfano planhth enalaks Left-Right sto dentro orfanwn planhtwn kathe fora poy ta LC,RC toy ypodentroy gemizoyn
+              while(true){
+                if(newOrphanPlanet.lc == null){
+                  newOrphanPlanet.lc = currentPlanet;
+                  break;
+                }else if(newOrphanPlanet.rc == null){
+                  newOrphanPlanet.rc = currentPlanet;
+                  break;
+                }else{ //otan ta LC,RC toy ypodentroy gemizoyn
+                  if(Left){
+                    newOrphanPlanet = newOrphanPlanet.lc;
+                  }else{
+                    newOrphanPlanet = newOrphanPlanet.rc;
+                  }
+                  Left = !Left; //Right
+                }
+              }
+            }
+          }else{ //diagrafh twn planhtwn (toy dentroy planhtwn) poy exoyn mikrotero distance 
+            currentPlanet.pid = Integer.MAX_VALUE;
+            currentPlanet.distance = Integer.MAX_VALUE;
+          }
+
+          if(parentOfDeletedPlanet == null)break; //an ftasoyme sthn riza den synexizei h metadiatetagmenh
+          currentPlanet = parentOfDeletedPlanet; //synexizei h metadiatetagmenh
+        }
+      }
+
+      //diagrafh toy solar system apo thn lista twn solar systems
+
+    }
+
+    //print
   }
 
   static void EventPlanetOrphanCrash(int oid, int pid) {
@@ -238,7 +352,29 @@ public class Main {
 
   static void EventLookupPlanet(int pid) {
     DebugPrint("L %d\n", pid);
-    // TODO: Student Implementation
+
+    Galaxy foundGalaxy = null;
+    Solar foundSolar = null;
+    Planet foundPlanet = null;
+    for(int i=0;i<currentGalaxy;i++){
+      Solar currentSolar = Galaxies[i].solars;
+      while(currentSolar != null && currentSolar != Galaxies[i].ssentinel){
+        foundPlanet = PlanetFind(currentSolar.planets,currentSolar.psentinel,pid); //psaxnoyme ton planhth pid sta solar systems twn galaxiwn
+        if(foundPlanet != null){
+          foundGalaxy = Galaxies[i];
+          foundSolar = currentSolar;
+          break;
+        }
+        currentSolar = currentSolar.next;
+      }
+      if(foundPlanet != null)break; 
+    }
+
+    System.out.println("L " + pid);
+    if(foundPlanet != null){
+      System.out.println("  " + foundGalaxy.gid + " : " + foundSolar.sid + " : " + foundPlanet.distance);
+    }
+    System.out.println("DONE");
   }
 
   static void EventLookupOrphanPlanet(int oid) {
@@ -248,7 +384,26 @@ public class Main {
 
   static void EventPrintSolar(int sid) {
     DebugPrint("H %d\n", sid);
-    // TODO: Student Implementation
+    
+    Solar thisSolar = null;
+    for(int i=0;i<currentGalaxy;i++){
+      Solar currentSolar = Galaxies[i].solars;
+      while(currentSolar != null && currentSolar != Galaxies[i].ssentinel){
+        if(currentSolar.sid == sid){
+          thisSolar = currentSolar;
+          break;
+        }
+        currentSolar = currentSolar.next;
+      }
+      if(thisSolar != null)break;
+    }
+
+    System.out.println("H " + sid);
+    System.out.println("  Planets = ");
+    if(thisSolar != null){
+      PlanetPrint(thisSolar.planets,thisSolar.psentinel);
+    } 
+    System.out.println("DONE");
   }
 
   static void EventPrintOrphans(int gid) {
