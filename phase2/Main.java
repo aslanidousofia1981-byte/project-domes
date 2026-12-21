@@ -77,12 +77,45 @@ public class Main {
         if(foundPlanet != null){
           return foundPlanet;
         }else{
-          foundPlanet = PlanetFind(thisPlanet.rc, psentinel, pid); //psaxnoyme toys planhtes sta right toy thisPlanet
+          foundPlanet = PlanetFind(thisPlanet.rc,psentinel, pid); //psaxnoyme toys planhtes sta right toy thisPlanet
           return foundPlanet;
         }
       }
     }else{
       return null;
+    }
+  }
+
+  static void OrphanInsert(Planet newOrphanPlanet,Galaxy thisGalaxy){
+    //Insert:Ask 1 Seira Ask 3
+    Planet[] orphanPlanets = new Planet[1000]; //pinakas poy pername toys hdh orfanous planhtes toys dentroy
+                                               //gia na toys pairnoume me thn seira mexri na vroyme ayton poy exei eleythero LC/RC gia na valoyme ton neo orfano planhth
+    int checkingStart = 0; //apo to checkingStart pairnoyme ton epomeno planhth poy tha elenksoyme gia eleythero LC/RC 
+    int checkingEnd = 0; //sto checkingEnd pername kathe planhth toy dentroy poy prepei na elenksoyme
+    orphanPlanets[checkingEnd++] = thisGalaxy.orphans; //pername prwta thn riza toy dentroy
+    while(checkingStart < checkingEnd){
+      Planet currentOrphanPlanet = orphanPlanets[checkingStart++]; //pairnoyme ton epomeno planhth gia na elenksoyme an exei eleythero LC/RC
+
+      if(checkingEnd + 2 > orphanPlanets.length){ //an h potential prosthesh LC kai RC (+2) ston pinaka orphanPlanets odhgei sto na gemisei o pinakas
+        Planet[] newOrphanPlanets = new Planet[orphanPlanets.length * 2];  //tote ftiaxnoyme neo pinaka newOrphanPlanets me diplasio megethos
+        for(int i=0;i<checkingEnd;i++){
+          newOrphanPlanets[i] = orphanPlanets[i]; //kai pairname ston neo pinaka toys orfanous planhtes poy eixame hdh ston prohgoymeno pinaka
+        }
+        orphanPlanets = newOrphanPlanets;
+      }
+
+      if(currentOrphanPlanet.lc == null){  //an exei eleythero LC vazoyme ekei ton neo orfano planhth
+        currentOrphanPlanet.lc = newOrphanPlanet;
+        break;
+      }else{
+        orphanPlanets[checkingEnd++] = currentOrphanPlanet.lc; //an den exei eleythero LC,pername to LC ston pinaka gia na elenksoyme an ekeinos exei eleythero LC/RC 
+      }
+      if(currentOrphanPlanet.rc == null){  //an exei eleythero RC vazoyme ekei ton neo orfano planhth
+        currentOrphanPlanet.rc = newOrphanPlanet;
+        break;
+      }else{
+        orphanPlanets[checkingEnd++] = currentOrphanPlanet.rc;  //an den exei eleythero RC,pername to RC ston pinaka gia na elenksoyme an ekeinos exei eleythero LC/RC 
+      }
     }
   }
 
@@ -99,8 +132,23 @@ public class Main {
       OrphanPrint(thisPlanet.rc);
     }
   }
-  
-  static Planet OrphanFind(){
+
+  static Planet OrphanFind(Planet thisPlanet,int oid){
+    if(thisPlanet != null){
+      if(thisPlanet.pid == oid){  //an o thisPlanet einai o orfanos planhths poy psaxnoyme
+        return thisPlanet;
+      }else{  //an o thisPlanet den einai o orfanos planhths poy psaxnoyme:
+        Planet foundOrphanPlanet = OrphanFind(thisPlanet.lc,oid); //psaxnoyme toys orfanous planhtes sta left toy thisPlanet
+        if(foundOrphanPlanet != null){ 
+          return foundOrphanPlanet;
+        }else{
+          foundOrphanPlanet = OrphanFind(thisPlanet.rc,oid); //psaxnoyme toys orfanous planhtes sta right toy thisPlanet
+          return foundOrphanPlanet;
+        }
+      }
+    }else{
+      return null;
+    }
   }
 
   static int currentGalaxy;
@@ -275,6 +323,7 @@ public class Main {
           thisGalaxy = Galaxies[i];
           break;
         }
+        previousSolar = currentSolar;
         currentSolar = currentSolar.next;
       }
       if(thisSolar != null)break;
@@ -309,45 +358,197 @@ public class Main {
             if(thisGalaxy.orphans == null){ //an to dentro twn orfanwn planhtwn toy galaxia einai adeio:
               thisGalaxy.orphans = currentPlanet;
             }else{  //an to dentro twn orfanwn planhtwn toy galaxia den einai adeio:
-              Planet newOrphanPlanet = thisGalaxy.orphans;
-              boolean Left = true; //gia vazoyme ton neo orfano planhth enalaks Left-Right sto dentro orfanwn planhtwn kathe fora poy ta LC,RC toy ypodentroy gemizoyn
-              while(true){
-                if(newOrphanPlanet.lc == null){
-                  newOrphanPlanet.lc = currentPlanet;
-                  break;
-                }else if(newOrphanPlanet.rc == null){
-                  newOrphanPlanet.rc = currentPlanet;
-                  break;
-                }else{ //otan ta LC,RC toy ypodentroy gemizoyn
-                  if(Left){
-                    newOrphanPlanet = newOrphanPlanet.lc;
-                  }else{
-                    newOrphanPlanet = newOrphanPlanet.rc;
-                  }
-                  Left = !Left; //Right
-                }
-              }
+              OrphanInsert(currentPlanet,thisGalaxy);
             }
           }else{ //diagrafh twn planhtwn (toy dentroy planhtwn) poy exoyn mikrotero distance 
             currentPlanet.pid = Integer.MAX_VALUE;
             currentPlanet.distance = Integer.MAX_VALUE;
           }
 
-          if(parentOfDeletedPlanet == null)break; //an ftasoyme sthn riza den synexizei h metadiatetagmenh
           currentPlanet = parentOfDeletedPlanet; //synexizei h metadiatetagmenh
         }
       }
 
       //diagrafh toy solar system apo thn lista twn solar systems
+      thisSolar.planets = null;
+      thisSolar.psentinel = null;
 
+      if(previousSolar == null){ //an to solar system poy diagrafete htan to prwto sthn lista twn solar systems
+        thisGalaxy.solars = thisSolar.next;
+        if(thisGalaxy.solars == thisGalaxy.ssentinel){
+          thisGalaxy.ssentinel.next = null;
+        }
+      }else{ //an to solar system poy diagrafete den htan to prwto sthn lista twn solar systems
+        previousSolar.next = thisSolar.next; 
+        if(thisSolar.next == thisGalaxy.ssentinel){ //an to solar system poy diagrafete htan to teleytaio ths listas twn solar systems
+          thisGalaxy.ssentinel.next = previousSolar;
+        }
+      }
+
+      thisSolar.next = null;
     }
 
-    //print
+    System.out.println("D " + sid + " " + distance);
+    System.out.print("  Solars = ");
+    if(thisGalaxy != null){
+      Solar currentSolar = thisGalaxy.solars;
+      boolean isFirstSolar = true;
+      while(currentSolar != null && currentSolar != thisGalaxy.ssentinel){
+        if(!isFirstSolar){
+          System.out.print(", ");
+        }
+        System.out.print(currentSolar.sid);
+        isFirstSolar = false; 
+        currentSolar = currentSolar.next;
+      }
+    }
+    System.out.println();
+    System.out.print("  Orphans = ");
+    if(thisGalaxy != null){
+      isFirstOrphan = true;
+      OrphanPrint(thisGalaxy.orphans);
+    }
+    System.out.println();
+    System.out.println("DONE");
   }
 
   static void EventPlanetOrphanCrash(int oid, int pid) {
     DebugPrint("O %d %d\n", oid, pid);
-    // TODO: Student Implementation
+
+    Planet thisDeletedOrphanPlanet = null;
+    Galaxy thisGalaxy = null;
+    for(int i=0;i<currentGalaxy;i++){
+      thisDeletedOrphanPlanet = OrphanFind(Galaxies[i].orphans,oid);
+      if(thisDeletedOrphanPlanet != null){
+        thisGalaxy = Galaxies[i];
+        break;
+      }
+    }
+    Planet thisDeletedPlanet = null;
+    Solar thisSolar = null;
+    for(int i=0;i<currentGalaxy;i++){
+      Solar currentSolar = Galaxies[i].solars;
+      while(currentSolar != null && currentSolar != Galaxies[i].ssentinel){
+        thisDeletedPlanet = PlanetFind(currentSolar.planets,currentSolar.psentinel,pid);
+        if(thisDeletedPlanet != null){
+          thisSolar = currentSolar;
+          break;
+        }
+        currentSolar = currentSolar.next;
+      }
+      if(thisDeletedPlanet != null)break;
+    }
+
+    //diagrafh toy orfanou planhth oid apo to dentro orfanwn planhtwn toy galaxia
+    if(thisDeletedOrphanPlanet != null && thisGalaxy != null){
+      //diagrafh toy orfanou planhth oid kai metafora toy teleytaiou orfanou planhth sthn thesh toy sto dentro:
+
+      Planet[] orphanPlanets = new Planet[1000];
+      int checkingStart = 0;
+      int checkingEnd = 0;
+      orphanPlanets[checkingEnd++] = thisGalaxy.orphans;
+
+      Planet lastOrphan = null; //teleytaios orfanos planhths
+      Planet parentOfLastOrphan = null;  //parent toy teleytaioy orfanoy planhth
+
+      while(checkingStart < checkingEnd){  //pername apo olo to dentro orfanwn planhtwn mexri na vroyme ton teleytaio orfano planhth kai ton parent toy
+        Planet currentOrphanPlanet = orphanPlanets[checkingStart++];
+        lastOrphan = currentOrphanPlanet;
+
+        if(checkingEnd + 2 > orphanPlanets.length){
+          Planet[] newOrphanPlanets = new Planet[orphanPlanets.length * 2];
+          for(int i=0;i<checkingEnd;i++){
+            newOrphanPlanets[i] = orphanPlanets[i];
+          }
+          orphanPlanets = newOrphanPlanets;
+        }
+
+        if(currentOrphanPlanet.lc != null){  //an o current orfanos planhths exei LC:
+          orphanPlanets[checkingEnd++] = currentOrphanPlanet.lc;  //pername to LC ston pinaka gia elegxo
+          parentOfLastOrphan = currentOrphanPlanet;  //kai kratame ton parent toy LC gia thn periptwsh poy o LC einai o teleytaios orfanos planhths
+        }
+        if(currentOrphanPlanet.rc != null){  //an o current orfanos planhths exei RC:
+          orphanPlanets[checkingEnd++] = currentOrphanPlanet.rc;  //pername to RC ston pinaka gia elegxo
+          parentOfLastOrphan = currentOrphanPlanet;  //kai kratame ton parent toy RC gia thn periptwsh poy o RC einai o teleytaios orfanos planhths
+       }
+      }
+
+      if(thisGalaxy.orphans == lastOrphan){ //an h riza toy dentroy twn orfanwn planhtwn einai o teleytaios planhths tote teleytaios planhths kai planhths poy diagrafete einai o idios planhths
+        thisGalaxy.orphans = null;  //kai to dentro menei adeio
+      }else{  //an h riza toy dentroy twn orfanwn planhtwn den einai o teleytaios planhths tote teleytaios planhths kai planhths poy diagrafete einai diaforetikoi planhtes
+        thisDeletedOrphanPlanet.pid = lastOrphan.pid;  //kai o teleytaios orfanos planhths metaferete sthn thesh toy planhth poy diagrafete
+        if(parentOfLastOrphan.lc == lastOrphan){  //an o teleytaios orfanos planhths htan LC toy parent
+          parentOfLastOrphan.lc = null;  //pleon den einai LC toy parent
+        }else{  //an o teleytaios orfanos planhths htan RC toy parent
+          parentOfLastOrphan.rc = null;  //pleon den einai RC toy parent
+        }
+      }
+      lastOrphan.pid = Integer.MAX_VALUE;
+      lastOrphan.distance = Integer.MAX_VALUE;
+      lastOrphan.lc = null;
+      lastOrphan.rc = null;
+      lastOrphan.parent = null;
+    }
+
+    //diagrafh toy planhth pid apo to dentro planhtwn toy solar system
+    if(thisDeletedPlanet != null && thisSolar != null){
+
+      //otan o planhths poy diagrafete exei kai LC kai RC
+      if(thisDeletedPlanet.lc != thisSolar.psentinel && thisDeletedPlanet.rc != thisSolar.psentinel){ 
+        //antikatastaths toy einai o mikroteros(LC) apo toys megalyteroys(RC)
+        //(gia na synexisei na leitoyrgei swsta to dyadiko dentro planhtvn me vash to distance)
+        Planet replacementPlanet = thisDeletedPlanet.rc;
+        while(replacementPlanet.lc != thisSolar.psentinel){
+          replacementPlanet = replacementPlanet.lc;
+        }
+        thisDeletedPlanet.pid = replacementPlanet.pid;
+        thisDeletedPlanet.distance = replacementPlanet.distance;
+
+        thisDeletedPlanet = replacementPlanet;
+      }
+
+      //otan o planhths poy diagrafete exei eite LC eite RC eite den exei
+      Planet parent = thisDeletedPlanet.parent;
+      Planet child;
+      if(thisDeletedPlanet.lc != thisSolar.psentinel){  //exei LC
+        child = thisDeletedPlanet.lc;
+      }else if(thisDeletedPlanet.rc != thisSolar.psentinel){  //exei RC
+        child = thisDeletedPlanet.rc;
+      }else{  //den exei
+        child = thisSolar.psentinel;
+      }
+
+      if(child != thisSolar.psentinel){  //enwsh child me parent
+        child.parent = parent;
+      }
+
+      if(parent.lc == thisDeletedPlanet){  //enwsh parent me LC
+        parent.lc = child;
+      }else if(parent.rc == thisDeletedPlanet){  //enwsh parent me RC
+        parent.rc = child;
+      }else{  
+        thisSolar.planets = child;  //se periptwsh poy diagrafei h riza 
+      }
+
+      thisDeletedPlanet.pid = Integer.MAX_VALUE;
+      thisDeletedPlanet.distance = Integer.MAX_VALUE;
+      thisDeletedPlanet.lc = null;
+      thisDeletedPlanet.rc = null;
+      thisDeletedPlanet.parent = null;
+    }
+
+    System.out.println("O " + oid + " " + pid);
+    System.out.println("  Planets = ");
+    if(thisSolar != null){
+      PlanetPrint(thisSolar.planets,thisSolar.psentinel);
+    }
+    System.out.print("  Orphans = ");
+    if(thisGalaxy != null){
+      isFirstOrphan = true;
+      OrphanPrint(thisGalaxy.orphans);
+    }
+    System.out.println();
+    System.out.println("DONE");
   }
 
   static void EventLookupPlanet(int pid) {
@@ -379,7 +580,22 @@ public class Main {
 
   static void EventLookupOrphanPlanet(int oid) {
     DebugPrint("K %d\n", oid);
-    // TODO: Student Implementation
+
+    Galaxy foundGalaxy = null;
+    Planet foundOrphanPlanet = null;
+    for(int i=0;i<currentGalaxy;i++){
+      foundOrphanPlanet = OrphanFind(Galaxies[i].orphans,oid); //psaxnoyme ton orfano planhth oid stoys galaxies
+      if(foundOrphanPlanet != null){
+        foundGalaxy = Galaxies[i];
+        break;
+      }
+    }
+
+    System.out.println("K " + oid);
+    if(foundGalaxy != null){
+      System.out.println("  " + foundGalaxy.gid);
+    }
+    System.out.println("DONE");
   }
 
   static void EventPrintSolar(int sid) {
