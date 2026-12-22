@@ -752,11 +752,11 @@ public class Main {
 
   static void EventOrphansClusterCrash(int cid1, int cid2, int cid3) {
     DebugPrint("C %d %d %d\n", cid1, cid2, cid3);
-    // TODO: Student Implementation
+    // TODO: Student Implementation (Bonus)
   }
   static void EventEndOfWorld() {
     DebugPrint("E\n");
-    // TODO: Student Implementation
+    // TODO: Student Implementation (Bonus)
   }
 
   static void EventFindInRange(int pid, int distance) {
