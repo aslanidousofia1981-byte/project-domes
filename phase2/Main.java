@@ -120,16 +120,16 @@ public class Main {
   }
 
   static boolean isFirstOrphan;
-  static void OrphanPrint(Planet thisPlanet){
-    if(thisPlanet != null){
-      //endodiatetagmenh diataksh:thisPlanet's LC,thisPlanet,thisPlanet's RC
-      OrphanPrint(thisPlanet.lc);
+  static void OrphanPrint(Planet thisOrphanPlanet){
+    if(thisOrphanPlanet != null){
+      //endodiatetagmenh diataksh:thisOrphanPlanet's LC,thisOrphanPlanet,thisOrphanPlanet's RC
+      OrphanPrint(thisOrphanPlanet.lc);
       if(!isFirstOrphan){
         System.out.print(", "); 
       }
-      System.out.print(thisPlanet.pid);
+      System.out.print(thisOrphanPlanet.pid);  //thisOrphanPlanet.pid = oid
       isFirstOrphan = false;
-      OrphanPrint(thisPlanet.rc);
+      OrphanPrint(thisOrphanPlanet.rc);
     }
   }
 
@@ -624,28 +624,175 @@ public class Main {
 
   static void EventPrintOrphans(int gid) {
     DebugPrint("I %d\n", gid);
-    // TODO: Student Implementation
+
+    Galaxy thisGalaxy = null;
+    for(int i=0;i<currentGalaxy;i++){
+      if(Galaxies[i].gid == gid){
+        thisGalaxy = Galaxies[i];
+      }
+    }
+
+    System.out.println("I " + gid);
+    System.out.print("  Orphans = ");
+    if(thisGalaxy != null){
+      isFirstOrphan = true;
+      OrphanPrint(thisGalaxy.orphans);
+    }
+    System.out.println();
+    System.out.println("DONE");
   }
 
   static void EventPrintGalaxy(int gid) {
     DebugPrint("J %d\n", gid);
-    // TODO: Student Implementation
+
+    Galaxy thisGalaxy = null;
+    for(int i=0;i<currentGalaxy;i++){
+      if(Galaxies[i].gid == gid){
+        thisGalaxy = Galaxies[i];
+      }
+    }
+
+    System.out.println("J " + gid);
+    System.out.println("  Solars = ");
+    if(thisGalaxy != null){
+      Solar currentSolar = thisGalaxy.solars;
+      while(currentSolar != null && currentSolar != thisGalaxy.ssentinel){
+        EventPrintSolar(currentSolar.sid);
+        currentSolar = currentSolar.next;
+      }
+    }
+    System.out.println("  Orphan Planets = ");
+    if(thisGalaxy != null){
+      EventPrintOrphans(gid);
+    }
+    System.out.println("DONE");
   }
 
   static void EventPrintUniverse() {
     DebugPrint("U\n");
-    // TODO: Student Implementation
+
+    System.out.println("U");
+    for(int i=0;i<currentGalaxy;i++){
+      EventPrintGalaxy(Galaxies[i].gid);
+    }
+    System.out.println("DONE");
   }
 
   static void EventEndOfWorld() {
     DebugPrint("E\n");
-    // TODO: Student Implementation
+
+    for(int i=0;i<currentGalaxy;i++){
+      Galaxy thisGalaxy = Galaxies[i];
+
+      //diagrafh olwn twn solar systems gia kathe galaxia:
+
+      Solar currentSolar = thisGalaxy.solars;
+      while(currentSolar != null && currentSolar != thisGalaxy.ssentinel){
+        Solar nextSolar = currentSolar.next;
+
+        //akrivws opws to event D
+        Planet currentPlanet = currentSolar.planets;
+        while(currentPlanet != null && currentPlanet != currentSolar.psentinel){
+          if(currentPlanet.lc != currentSolar.psentinel){
+            currentPlanet = currentPlanet.lc;
+          }else if(currentPlanet.rc != currentSolar.psentinel){
+            currentPlanet = currentPlanet.rc;
+          }else{
+            Planet parentOfDeletedPlanet = currentPlanet.parent;
+            if(parentOfDeletedPlanet != null && parentOfDeletedPlanet != currentSolar.psentinel){
+              if(parentOfDeletedPlanet.lc == currentPlanet){
+                parentOfDeletedPlanet.lc = currentSolar.psentinel;
+              }else if(parentOfDeletedPlanet.rc == currentPlanet){
+                parentOfDeletedPlanet.rc = currentSolar.psentinel;
+              }
+            }
+
+            //diagrafh olwn twn planhtwn toy dentroy planhtwn toy solar system
+            currentPlanet.pid = Integer.MAX_VALUE;
+            currentPlanet.distance = Integer.MAX_VALUE;
+            currentPlanet.lc = null;
+            currentPlanet.rc = null;
+            currentPlanet.parent = null;
+
+            currentPlanet = parentOfDeletedPlanet;
+          }
+        }
+
+        //diagrafh toy dentroy planhtwn toy solar system
+        if(currentSolar.psentinel != null){
+          currentSolar.psentinel.pid = Integer.MAX_VALUE;
+          currentSolar.psentinel.distance = Integer.MAX_VALUE;
+          currentSolar.psentinel.lc = null;
+          currentSolar.psentinel.rc = null;
+          currentSolar.psentinel.parent = null;
+        }
+
+        //diagrafh toy solar system
+        currentSolar.sid = Integer.MAX_VALUE;
+        currentSolar.planets = null;
+        currentSolar.psentinel = null;
+        currentSolar.next = null;
+
+        currentSolar = nextSolar;
+      }
+
+      //diagrafh ths listas twn solar system
+      if(thisGalaxy.ssentinel != null){
+        thisGalaxy.ssentinel.sid = Integer.MAX_VALUE;
+        thisGalaxy.ssentinel.planets = null;
+        thisGalaxy.ssentinel.psentinel = null;
+        thisGalaxy.ssentinel.next = null;
+      }
+
+      //diagrafh olwn twn orfanwn planhtwn gia kathe galaxia:
+
+      if(thisGalaxy.orphans != null){
+
+        //akrivws opws to event O
+        Planet[] orphanPlanets = new Planet[1000];
+        int checkingStart = 0;
+        int checkingEnd = 0;
+        orphanPlanets[checkingEnd++] = thisGalaxy.orphans;
+        while(checkingStart < checkingEnd){
+          Planet currentOrphan = orphanPlanets[checkingStart++];
+          if(checkingEnd + 2 > orphanPlanets.length){
+            Planet[] newOrphanPlanets = new Planet[orphanPlanets.length * 2];
+            for(int j=0;j<checkingEnd;j++){
+              newOrphanPlanets[j] = orphanPlanets[j];
+            }
+            orphanPlanets = newOrphanPlanets;
+          }
+          if(currentOrphan.lc != null){
+            orphanPlanets[checkingEnd++] = currentOrphan.lc;
+          }
+          if(currentOrphan.rc != null){
+            orphanPlanets[checkingEnd++] = currentOrphan.rc;
+          }
+
+          //diagrafh twn orfanwn planhtwn kai toy dentroy orfanwn planhtwn
+          currentOrphan.pid = Integer.MAX_VALUE;
+          currentOrphan.distance = Integer.MAX_VALUE;
+          currentOrphan.lc = null;
+          currentOrphan.rc = null;
+          currentOrphan.parent = null;
+        }
+      }
+
+      //diagrafh kathe galaxia:
+      thisGalaxy.gid = Integer.MAX_VALUE;
+      thisGalaxy.solars = null;
+      thisGalaxy.ssentinel = null;
+      thisGalaxy.orphans = null;
+    }
+
+    currentGalaxy = 0;
+    System.out.println("E DONE");
   }
-  
+
   static void EventBinaryStarCreation(int sid1, int distance, int sid2,
                                       int sid3) {
     DebugPrint("C %d %d %d %d\n", sid1, distance, sid2, sid3);
-    // TODO: Student Implementation (Bonus 1)
+    // TODO: Student Implementation (Bonus)
   }
 
   /*** Parsing Utilities ***/
